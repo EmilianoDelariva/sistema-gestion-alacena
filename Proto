@@ -1,0 +1,82 @@
+import tkinter as tk
+from tkinter import messagebox
+from datetime import datetime, timedelta
+
+class Producto:
+    def __init__(self, nombre, cantidad, fecha_caducidad):
+        self.nombre = nombre
+        self.cantidad = int(cantidad)
+        self.fecha_caducidad = datetime.strptime(fecha_caducidad, "%d/%m/%Y")
+
+    def esta_por_caducar(self):
+        hoy = datetime.now()
+        umbral = hoy + timedelta(days=7)
+        return self.fecha_caducidad <= hoy or self.fecha_caducidad <= umbral
+
+class Alacena:
+    def __init__(self):
+        self.lista_productos = []
+
+    def agregar_producto(self, producto):
+        self.lista_productos.append(producto)
+
+class AppAlacena:
+    def __init__(self, root):
+        self.alacena = Alacena()
+        self.root = root
+        self.root.title("Sistema Alacena - Prototipo")
+
+        tk.Label(root, text="Producto:").grid(row=0, column=0)
+        self.ent_nombre = tk.Entry(root)
+        self.ent_nombre.grid(row=0, column=1)
+
+        tk.Label(root, text="Cantidad:").grid(row=1, column=0)
+        self.ent_cantidad = tk.Entry(root)
+        self.ent_cantidad.grid(row=1, column=1)
+
+        tk.Label(root, text="Fecha (DD/MM/YYYY):").grid(row=2, column=0)
+        self.ent_fecha = tk.Entry(root)
+        self.ent_fecha.grid(row=2, column=1)
+
+        tk.Button(root, text="Registrar Producto", command=self.registrar).grid(row=3, column=0, columnspan=2, sticky="we")
+        tk.Button(root, text="Ver Alertas Caducidad", command=self.mostrar_alertas).grid(row=4, column=0, columnspan=2, sticky="we")
+
+        self.txt_lista = tk.Text(root, height=10, width=45)
+        self.txt_lista.grid(row=5, column=0, columnspan=2)
+
+    def registrar(self):
+        try:
+            nombre = self.ent_nombre.get()
+            cant = self.ent_cantidad.get()
+            fecha = self.ent_fecha.get()
+            
+            if not nombre or not cant or not fecha:
+                raise ValueError()
+
+            nuevo_p = Producto(nombre, cant, fecha)
+            self.alacena.agregar_producto(nuevo_p)
+            self.actualizar_pantalla()
+            
+            self.ent_nombre.delete(0, tk.END)
+            self.ent_cantidad.delete(0, tk.END)
+            self.ent_fecha.delete(0, tk.END)
+        except:
+            messagebox.showerror("Error", "Datos inválidos. Use formato DD/MM/YYYY")
+
+    def actualizar_pantalla(self):
+        self.txt_lista.delete('1.0', tk.END)
+        for p in self.alacena.lista_productos:
+            info = f"Producto: {p.nombre} | Cant: {p.cantidad} | Vence: {p.fecha_caducidad.strftime('%d/%m/%Y')}\n"
+            self.txt_lista.insert(tk.END, info)
+
+    def mostrar_alertas(self):
+        proximos = [p.nombre for p in self.alacena.lista_productos if p.esta_por_caducar()]
+        if proximos:
+            messagebox.showwarning("Atención", f"Productos próximos a caducar: {', '.join(proximos)}")
+        else:
+            messagebox.showinfo("Reporte", "No hay alertas pendientes.")
+
+if __name__ == "__main__":
+    root = tk.Tk()
+    app = AppAlacena(root)
+    root.mainloop()
